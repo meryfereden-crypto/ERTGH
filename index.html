@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Amharic & English Phonics Adventure</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts for Friendly Kids Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&family=Noto+Sans+Ethiopic:wght@100..900&display=swap" rel="stylesheet">
+  
+  <!-- Custom Styling for Interactive Components and Animations -->
+  <style>
+    body {
+      font-family: 'Fredoka', 'Noto Sans Ethiopic', sans-serif;
+      background: radial-gradient(circle, #fbcfe8 0%, #f472b6 30%, #ec4899 70%, #db2777 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    
+    /* Elegant bubble styling for floating bubble game */
+    .game-bubble {
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9) 0%, rgba(186, 230, 253, 0.7) 40%, rgba(56, 189, 248, 0.8) 80%, rgba(14, 165, 233, 0.9) 100%);
+      box-shadow: inset -5px -5px 12px rgba(0,0,0,0.1), inset 5px 5px 12px rgba(255,255,255,0.8), 0 8px 16px rgba(14, 165, 233, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .game-bubble:active {
+      transform: scale(0.85);
+    }
+    
+    .bubble-float {
+      animation: float 6s ease-in-out infinite alternate;
+    }
+    
+    @keyframes float {
+      0% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+      100% { transform: translateY(5px) rotate(-2deg); }
+    }
+
+    .bounce-hover:hover {
+      transform: scale(1.08) translateY(-5px);
+    }
+    
+    /* Custom Scrollbar for Vocabulary Drawer */
+    ::-webkit-scrollbar {
+      width: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #fdf2f8;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #f472b6;
+      border-radius: 10px;
+    }
+    
+    /* 3D card flipping styling */
+    .perspective {
+      perspective: 1000px;
+    }
+    .card-inner {
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+    }
+    .card-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-front, .card-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body class="flex flex-col text-slate-800 selection:bg-pink-300 selection:text-pink-900">
+
+  <!-- Confetti Canvas for Celebrating Victories -->
+  <canvas id="confetti-canvas" class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- Sound Toggle & General Settings Top Bar -->
+  <header class="w-full max-w-6xl mx-auto px-4 pt-6 pb-2 flex justify-between items-center z-10">
+    <div class="flex items-center gap-3">
+      <div class="bg-white/90 p-2.5 rounded-2xl shadow-md border-2 border-pink-100 flex items-center justify-center animate-bounce">
+        <span class="text-3xl">🍯</span>
+      </div>
+      <div>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] tracking-wide">Phonics Bee!</h1>
+        <p class="text-pink-100 text-xs md:text-sm font-semibold tracking-wide">English /ee/ Words & Amharic Meanings</p>
+      </div>
+    </div>
+    
+    <!-- Quick Stats and Audio Controls -->
+    <div class="flex items-center gap-2 md:gap-4">
+      <div class="bg-white/90 px-4 py-2 rounded-2xl shadow-md border-2 border-pink-100 flex items-center gap-2">
+        <span class="text-xl md:text-2xl text-yellow-500 animate-pulse">⭐</span>
+        <span id="star-counter" class="font-bold text-lg md:text-xl text-pink-600">0</span>
+      </div>
+      <button id="audio-toggle-btn" onclick="toggleMute()" class="bg-white/90 p-3 rounded-2xl shadow-md border-2 border-pink-100 hover:bg-pink-50 transition active:scale-95 text-lg" title="Mute/Unmute sounds">
+        🔊
+      </button>
+      <button onclick="openProgressDashboard()" class="bg-white/90 px-3 py-2.5 rounded-2xl shadow-md border-2 border-pink-100 hover:bg-pink-50 transition active:scale-95 font-bold text-pink-600 flex items-center gap-1 text-sm md:text-base">
+        📊 <span class="hidden md:inline">My Progress</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Game Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 flex flex-col items-center justify-center relative">
+    
+    <!-- Hub Screen: Select your learning game modes -->
+    <div id="game-hub" class="w-full space-y-8 py-4">
+      <!-- Welcome Character / Voice Guide Bubble -->
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-yellow-300 max-w-3xl mx-auto flex flex-col md:flex-row items-center gap-6 relative transition hover:shadow-2xl">
+        <div class="text-6xl md:text-7xl animate-bounce duration-1000 bubble-float select-none">🐝</div>
+        <div class="text-center md:text-left flex-1 space-y-2">
+          <h2 class="text-2xl md:text-3xl font-extrabold text-pink-600">Hi! I'm Liyu the Phonics Bee! 👋</h2>
+          <p class="text-gray-700 text-base md:text-lg font-medium leading-relaxed">
+            Let's play and learn English words with the <strong class="text-pink-500 underline decoration-wavy">/ee/ sound</strong> and understand their beautiful meanings in <strong class="text-emerald-600 font-extrabold">Amharic (አማርኛ)</strong>! Choose an adventure below!
+          </p>
+        </div>
+      </div>
+
+      <!-- Selection Cards Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 max-w-6xl mx-auto">
+        
+        <!-- Game 1: Word Explorer -->
+        <div onclick="startExplorer()" class="bg-amber-50 hover:bg-amber-100/90 cursor-pointer p-6 rounded-3xl border-4 border-amber-300 shadow-lg hover:shadow-xl transition-all duration-300 transform bounce-hover flex flex-col justify-between h-80 group">
+          <div>
+            <div class="bg-amber-300 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shadow-inner mb-6 transition-transform group-hover:scale-110">🌟</div>
+            <h3 class="text-2xl font-black text-amber-800">Word Explorer</h3>
+            <p class="text-amber-700 text-sm mt-2 font-medium">Click, hear English pronunciations, and flip to reveal Amharic equivalents!</p>
+          </div>
+          <span class="bg-amber-500 text-white font-extrabold px-4 py-2 rounded-xl text-center shadow-md text-sm tracking-wide mt-4">Let's Explore!</span>
+        </div>
+
+        <!-- Game 2: Match Master -->
+        <div onclick="startMatcher()" class="bg-sky-50 hover:bg-sky-100/90 cursor-pointer p-6 rounded-3xl border-4 border-sky-300 shadow-lg hover:shadow-xl transition-all duration-300 transform bounce-hover flex flex-col justify-between h-80 group">
+          <div>
+            <div class="bg-sky-300 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shadow-inner mb-6 transition-transform group-hover:scale-110">🃏</div>
+            <h3 class="text-2xl font-black text-sky-800">Match Master</h3>
+            <p class="text-sky-700 text-sm mt-2 font-medium">A fun memory pairing game. Match English /ee/ words to their Amharic translations!</p>
+          </div>
+          <span class="bg-sky-500 text-white font-extrabold px-4 py-2 rounded-xl text-center shadow-md text-sm tracking-wide mt-4">Play Pairs!</span>
+        </div>
+
+        <!-- Game 3: Pop & Spell -->
+        <div onclick="startSpeller()" class="bg-emerald-50 hover:bg-emerald-100/90 cursor-pointer p-6 rounded-3xl border-4 border-emerald-300 shadow-lg hover:shadow-xl transition-all duration-300 transform bounce-hover flex flex-col justify-between h-80 group">
+          <div>
+            <div class="bg-emerald-300 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shadow-inner mb-6 transition-transform group-hover:scale-110">🎈</div>
+            <h3 class="text-2xl font-black text-emerald-800">Pop &amp; Spell</h3>
+            <p class="text-emerald-700 text-sm mt-2 font-medium">Listen to the word, pop the floating bubble letters in correct order, and spell it!</p>
+          </div>
+          <span class="bg-emerald-500 text-white font-extrabold px-4 py-2 rounded-xl text-center shadow-md text-sm tracking-wide mt-4">Start Spelling!</span>
+        </div>
+
+        <!-- Game 4: Hero Quiz -->
+        <div onclick="startQuiz()" class="bg-purple-50 hover:bg-purple-100/90 cursor-pointer p-6 rounded-3xl border-4 border-purple-300 shadow-lg hover:shadow-xl transition-all duration-300 transform bounce-hover flex flex-col justify-between h-80 group">
+          <div>
+            <div class="bg-purple-300 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shadow-inner mb-6 transition-transform group-hover:scale-110">🏆</div>
+            <h3 class="text-2xl font-black text-purple-800">Hero Quiz</h3>
+            <p class="text-purple-700 text-sm mt-2 font-medium">Race against the clock, earn streaks, and guess the Amharic meaning fast!</p>
+          </div>
+          <span class="bg-purple-500 text-white font-extrabold px-4 py-2 rounded-xl text-center shadow-md text-sm tracking-wide mt-4">Take the Challenge!</span>
+        </div>
+
+        <!-- Game 5: Bubble Pop Party -->
+        <div onclick="startBubbleGame()" class="bg-cyan-50 hover:bg-cyan-100/90 cursor-pointer p-6 rounded-3xl border-4 border-cyan-300 shadow-lg hover:shadow-xl transition-all duration-300 transform bounce-hover flex flex-col justify-between h-80 group">
+          <div>
+            <div class="bg-cyan-300 w-16 h-16 rounded-2xl flex items-center justify-center text-4xl shadow-inner mb-6 transition-transform group-hover:scale-110">🫧</div>
+            <h3 class="text-2xl font-black text-cyan-800">Bubble Pop!</h3>
+            <p class="text-cyan-700 text-sm mt-2 font-medium">Tap the floating translation bubbles to pop them before they drift away!</p>
+          </div>
+          <span class="bg-cyan-500 text-white font-extrabold px-4 py-2 rounded-xl text-center shadow-md text-sm tracking-wide mt-4">Pop & Win!</span>
+        </div>
+
+      </div>
+
+      <!-- Quick Vocabulary Reference Panel -->
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-pink-200 max-w-5xl mx-auto">
+        <h3 class="text-xl md:text-2xl font-black text-pink-600 mb-4 flex items-center gap-2">
+          📖 Mini Dictionary <span>(ንዑስ መዝገበ ቃላት)</span>
+        </h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-h-72 overflow-y-auto pr-2" id="dict-grid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 1: Word Explorer Screen -->
+    <div id="screen-explorer" class="w-full hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToHub()" class="bg-white hover:bg-pink-100 text-pink-600 font-extrabold px-5 py-2.5 rounded-2xl shadow-md border-2 border-pink-200 transition active:scale-95 flex items-center gap-2">
+          ⬅️ Back to Map
+        </button>
+        <span class="bg-amber-100 text-amber-800 font-bold px-4 py-2 rounded-2xl border border-amber-300 text-sm">Word Explorer Mode</span>
+      </div>
+
+      <div class="flex flex-col items-center justify-center max-w-md mx-auto space-y-6">
+        <!-- Interactive Card Perspective Wrapper -->
+        <div class="perspective w-full h-96 cursor-pointer" onclick="flipExplorerCard()">
+          <div id="explorer-card-inner" class="card-inner relative w-full h-full duration-500">
+            
+            <!-- Card Front: English word & visuals -->
+            <div class="card-front absolute w-full h-full bg-white rounded-3xl border-4 border-amber-300 shadow-2xl flex flex-col justify-between p-8 text-center">
+              <div class="flex justify-between items-center w-full">
+                <span class="text-xs font-bold text-amber-500 uppercase tracking-widest bg-amber-100 px-3 py-1 rounded-full">Phonics Sound: /ee/</span>
+                <span class="text-sm font-semibold text-gray-400">Card <span id="exp-current-index">1</span>/28</span>
+              </div>
+              
+              <div class="space-y-4 my-auto">
+                <div id="exp-emoji" class="text-7xl md:text-8xl select-none animate-bounce">🐝</div>
+                <h2 id="exp-word" class="text-4xl md:text-5xl font-black text-slate-800 tracking-wider">bee</h2>
+                <div id="exp-phonetics" class="text-amber-600 font-bold text-lg">/biː/</div>
+              </div>
+
+              <div class="flex justify-center gap-4 w-full">
+                <button onclick="speakWord(event)" class="bg-pink-500 hover:bg-pink-600 text-white font-black p-4 rounded-2xl shadow-md transition active:scale-95 flex items-center gap-2" title="Hear English Sound">
+                  🔊 Listen
+                </button>
+                <div class="bg-amber-400 text-slate-800 font-bold px-4 py-4 rounded-2xl flex items-center gap-1 shadow-md text-sm">
+                  🔄 Tap to Translate
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Back: Amharic meaning & visuals -->
+            <div class="card-back absolute w-full h-full bg-amber-50 rounded-3xl border-4 border-amber-500 shadow-2xl flex flex-col justify-between p-8 text-center">
+              <div class="flex justify-between items-center w-full">
+                <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest bg-emerald-100 px-3 py-1 rounded-full">Amharic translation</span>
+                <span class="text-sm font-semibold text-gray-400">Card <span id="exp-current-index-back">1</span>/28</span>
+              </div>
+
+              <div class="space-y-4 my-auto">
+                <div id="exp-emoji-back" class="text-6xl md:text-7xl opacity-50 select-none">🐝</div>
+                <h2 id="exp-amharic" class="text-4xl md:text-5xl font-black text-emerald-700 tracking-wide font-sans leading-snug">ንብ</h2>
+                <div id="exp-amharic-desc" class="text-amber-800/80 font-bold text-base max-w-xs mx-auto">Translation equivalent in Amharic script.</div>
+              </div>
+
+              <div class="flex justify-center gap-4 w-full">
+                <div class="bg-amber-400 text-slate-800 font-bold px-6 py-4 rounded-2xl flex items-center gap-1 shadow-md text-sm">
+                  🔄 Tap to View English
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Carousel Navigation Controls -->
+        <div class="flex items-center justify-between w-full bg-white/90 p-3 rounded-2xl shadow-lg border-2 border-pink-100">
+          <button onclick="navigateExplorer(-1)" class="bg-pink-100 hover:bg-pink-200 text-pink-600 font-extrabold px-5 py-3 rounded-xl transition active:scale-95">
+            ◀️ Back
+          </button>
+          <button onclick="markExplorerWordMastered()" class="bg-yellow-400 hover:bg-yellow-500 text-slate-800 font-extrabold px-6 py-3 rounded-xl transition active:scale-95 flex items-center gap-1">
+            ⭐ Mastered!
+          </button>
+          <button onclick="navigateExplorer(1)" class="bg-pink-500 hover:bg-pink-600 text-white font-extrabold px-5 py-3 rounded-xl transition active:scale-95">
+            Next ▶️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 2: Match Master Screen -->
+    <div id="screen-matcher" class="w-full hidden space-y-6">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <button onclick="returnToHub()" class="bg-white hover:bg-pink-100 text-pink-600 font-extrabold px-5 py-2.5 rounded-2xl shadow-md border-2 border-pink-200 transition active:scale-95 flex items-center gap-2">
+          ⬅️ Back to Map
+        </button>
+        <div class="flex gap-2">
+          <button onclick="setupMatcherGame()" class="bg-amber-400 hover:bg-amber-500 text-slate-800 font-bold px-4 py-2 rounded-2xl shadow-sm text-sm transition active:scale-95">
+            🔄 New Board
+          </button>
+          <span class="bg-sky-100 text-sky-800 font-bold px-4 py-2 rounded-2xl border border-sky-300 text-sm">Match Master Mode</span>
+        </div>
+      </div>
+
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-sky-200 max-w-4xl mx-auto space-y-4">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <h2 class="text-2xl font-black text-sky-800">Memory Card Matcher</h2>
+            <p class="text-sky-600 text-sm font-semibold">Match the English word or sound with its correct Amharic meaning!</p>
+          </div>
+          <div class="flex gap-3">
+            <span class="bg-sky-100 text-sky-800 px-3 py-1.5 rounded-xl font-bold text-sm">Matches: <span id="match-score">0/6</span></span>
+            <span class="bg-orange-100 text-orange-800 px-3 py-1.5 rounded-xl font-bold text-sm">Fails: <span id="match-failures">0</span></span>
+          </div>
+        </div>
+
+        <!-- 3x4 Grid of Cards for 6 pairs -->
+        <div id="matcher-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pt-4">
+          <!-- Dynamically generated memory cards -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 3: Pop & Spell Screen -->
+    <div id="screen-speller" class="w-full hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToHub()" class="bg-white hover:bg-pink-100 text-pink-600 font-extrabold px-5 py-2.5 rounded-2xl shadow-md border-2 border-pink-200 transition active:scale-95 flex items-center gap-2">
+          ⬅️ Back to Map
+        </button>
+        <span class="bg-emerald-100 text-emerald-800 font-bold px-4 py-2 rounded-2xl border border-emerald-300 text-sm">Pop &amp; Spell Mode</span>
+      </div>
+
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-emerald-200 max-w-3xl mx-auto space-y-6 flex flex-col items-center">
+        <div class="text-center space-y-1">
+          <h2 class="text-2xl font-black text-emerald-800">Letter Bubble Pop! 🎈</h2>
+          <p class="text-emerald-600 text-sm font-semibold">Hear the word, then pop the floating bubbles in the correct spelling order!</p>
+        </div>
+
+        <!-- Spelling prompt details card -->
+        <div class="bg-emerald-50 rounded-2xl p-6 w-full max-w-lg border-2 border-emerald-100 flex flex-col items-center gap-4 text-center relative">
+          <div class="flex justify-between items-center w-full absolute top-3 px-4">
+            <span class="text-xs font-bold text-emerald-600 uppercase">Solve This Word</span>
+            <button onclick="playSpellerAudio()" class="bg-emerald-500 hover:bg-emerald-600 text-white p-2.5 rounded-xl shadow-md transition active:scale-95 flex items-center gap-1 text-xs">
+              🔊 Repeat Sound
+            </button>
+          </div>
+          
+          <div id="speller-hint-emoji" class="text-6xl my-2 select-none">🐝</div>
+          <div id="speller-hint-amharic" class="text-3xl font-black text-slate-800 font-sans">ንብ</div>
+          
+          <!-- Word Slots Layout -->
+          <div id="speller-word-slots" class="flex justify-center gap-3 pt-2">
+            <!-- Placeholders like _ _ _ -->
+          </div>
+        </div>
+
+        <!-- Scrambled Letter Bubbles Generator Area -->
+        <div class="w-full max-w-lg">
+          <p class="text-center font-bold text-emerald-700/80 text-sm mb-4">Tap bubble letters in the correct sequence:</p>
+          <div id="speller-bubbles-container" class="flex justify-center flex-wrap gap-4 min-h-[120px] items-center p-4 bg-emerald-100/40 rounded-2xl border-2 border-dashed border-emerald-200">
+            <!-- Interactive bubble letters generated dynamically -->
+          </div>
+        </div>
+
+        <!-- Utility controls -->
+        <div class="flex justify-between items-center w-full max-w-lg pt-2">
+          <button onclick="resetSpellerCurrentWord()" class="bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold px-4 py-2.5 rounded-xl text-sm transition active:scale-95">
+            🔄 Reset Spelling
+          </button>
+          <button onclick="setupSpellerGame()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black px-6 py-2.5 rounded-xl text-sm shadow-md transition active:scale-95">
+            Skip Word ⏭️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Screen 4: Hero Quiz Screen -->
+    <div id="screen-quiz" class="w-full hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToHub()" class="bg-white hover:bg-pink-100 text-pink-600 font-extrabold px-5 py-2.5 rounded-2xl shadow-md border-2 border-pink-200 transition active:scale-95 flex items-center gap-2">
+          ⬅️ Back to Map
+        </button>
+        <span class="bg-purple-100 text-purple-800 font-bold px-4 py-2 rounded-2xl border border-purple-300 text-sm">Hero Quiz Mode</span>
+      </div>
+
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-purple-200 max-w-2xl mx-auto space-y-6">
+        
+        <!-- Quiz progress and life timer -->
+        <div class="flex justify-between items-center flex-wrap gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-purple-600 uppercase tracking-wider bg-purple-100 px-3 py-1.5 rounded-lg">Question <span id="quiz-progress-text">1/10</span></span>
+            <span id="quiz-streak" class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-lg text-xs font-bold">Streak 🔥 <span id="quiz-streak-count">0</span></span>
+          </div>
+          <div class="w-40 bg-gray-200 h-4 rounded-full overflow-hidden relative border border-gray-300">
+            <div id="quiz-time-bar" class="bg-gradient-to-r from-red-400 to-purple-600 h-full transition-all duration-100" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Question Box -->
+        <div id="quiz-question-box" class="bg-purple-50 rounded-2xl p-6 text-center border-2 border-purple-100 space-y-4">
+          <span class="text-sm font-semibold text-purple-500">What is the Amharic meaning of this word?</span>
+          <div class="flex justify-center items-center gap-3">
+            <div id="quiz-question-emoji" class="text-6xl select-none">🐑</div>
+            <button onclick="playQuizQuestionSound()" class="bg-purple-500 hover:bg-purple-600 text-white p-3 rounded-2xl shadow-md transition active:scale-95" title="Hear Word">
+              🔊 Hear Word
+            </button>
+          </div>
+          <h3 id="quiz-question-word" class="text-4xl font-extrabold text-slate-800 tracking-wide">sheep</h3>
+        </div>
+
+        <!-- Answer Selection Options -->
+        <div id="quiz-options-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Populated by JS as customizable child nodes -->
+        </div>
+
+        <!-- Bottom Status Bar -->
+        <div class="text-center pt-2">
+          <p id="quiz-score-feedback" class="text-purple-700 font-bold text-sm h-6">Choose the correct translation below!</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Screen 5: Bubble Pop Party Screen -->
+    <div id="screen-bubble" class="w-full hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <button onclick="returnToHub()" class="bg-white hover:bg-pink-100 text-pink-600 font-extrabold px-5 py-2.5 rounded-2xl shadow-md border-2 border-pink-200 transition active:scale-95 flex items-center gap-2">
+          ⬅️ Back to Map
+        </button>
+        <span class="bg-cyan-100 text-cyan-800 font-bold px-4 py-2 rounded-2xl border border-cyan-300 text-sm">Bubble Pop Party Mode</span>
+      </div>
+
+      <div class="bg-white/95 rounded-3xl p-6 shadow-xl border-4 border-cyan-200 max-w-4xl mx-auto space-y-6 flex flex-col items-center">
+        <!-- Dashboard details -->
+        <div class="w-full flex justify-between items-center flex-wrap gap-4 border-b-2 border-cyan-100 pb-4">
+          <div class="space-y-1">
+            <h2 class="text-2xl font-black text-cyan-800">Bubble Catcher! 🫧</h2>
+            <p class="text-cyan-600 text-sm font-semibold">Pop the correct Amharic word matching the target word below!</p>
+          </div>
+          <div class="flex gap-3">
+            <span class="bg-cyan-100 text-cyan-800 px-4 py-2 rounded-xl font-bold text-sm">Score: <span id="bubble-score-text">0</span></span>
+            <span class="bg-red-100 text-red-800 px-4 py-2 rounded-xl font-bold text-sm">Hearts: <span id="bubble-hearts-text">❤❤❤</span></span>
+          </div>
+        </div>
+
+        <!-- Target word prompt card -->
+        <div class="bg-cyan-50 rounded-2xl p-4 w-full max-w-md border-2 border-cyan-100 flex items-center justify-between gap-4 text-left relative">
+          <div>
+            <span class="text-xs font-bold text-cyan-600 uppercase">Target Word</span>
+            <h3 id="bubble-target-word" class="text-3xl font-extrabold text-slate-800 tracking-wide mt-1">bee</h3>
+            <p id="bubble-target-phonetics" class="text-cyan-700 font-bold text-sm">/biː/</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="speakBubbleTarget()" class="bg-cyan-500 hover:bg-cyan-600 text-white p-3.5 rounded-2xl shadow-md transition active:scale-95 flex items-center gap-1" title="Hear Prompt Word">
+              🔊 Hear Word
+            </button>
+            <div id="bubble-target-emoji" class="text-5xl select-none bg-white p-2 rounded-2xl shadow-sm border border-cyan-100">🐝</div>
+          </div>
+        </div>
+
+        <!-- Drifting bubble container board -->
+        <div id="bubble-play-area" class="w-full h-[380px] bg-sky-50 rounded-3xl border-4 border-dashed border-sky-200 relative overflow-hidden">
+          <div id="bubble-start-screen" class="absolute inset-0 bg-sky-900/40 backdrop-blur-sm flex flex-col items-center justify-center text-white text-center p-4 rounded-2xl z-20">
+            <span class="text-6xl mb-2 animate-bounce">🫧</span>
+            <h3 class="text-2xl font-black">Ready to pop some word bubbles?</h3>
+            <p class="text-sky-100 max-w-sm text-sm mt-1 font-medium">Bubbles will float up from the bottom! Find the one that matches our target word and pop it!</p>
+            <button onclick="launchBubbleGameEngine()" class="bg-yellow-400 hover:bg-yellow-500 text-slate-800 font-extrabold px-8 py-3.5 rounded-2xl text-lg shadow-lg hover:shadow-xl transition transform hover:scale-105 active:scale-95 mt-6">
+              Start Bubbles! 🚀
+            </button>
+          </div>
+          <!-- Dynamically spawned bubbles exist here -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Progress & Stats Dashboard -->
+    <div id="modal-dashboard" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-pink-300 max-w-2xl w-full p-6 space-y-6 relative max-h-[90vh] overflow-y-auto">
+        <button onclick="closeProgressDashboard()" class="absolute top-4 right-4 bg-gray-100 hover:bg-gray-200 p-2 rounded-xl text-gray-500 font-extrabold transition active:scale-95 text-lg">
+          ✖️
+        </button>
+        
+        <div class="text-center space-y-2">
+          <span class="text-5xl">📊</span>
+          <h2 class="text-3xl font-black text-pink-600">My Phonics Progress Summary</h2>
+          <p class="text-slate-500 font-semibold text-sm">Celebrate your study achievements and milestones!</p>
+        </div>
+
+        <!-- Stats Counter Tiles -->
+        <div class="grid grid-cols-3 gap-4">
+          <div class="bg-pink-50 p-4 rounded-2xl text-center border-2 border-pink-100">
+            <div class="text-3xl mb-1">⭐</div>
+            <div id="dash-stars" class="text-2xl font-black text-pink-600">0</div>
+            <div class="text-xs font-bold text-slate-400">Stars Won</div>
+          </div>
+          <div class="bg-emerald-50 p-4 rounded-2xl text-center border-2 border-emerald-100">
+            <div class="text-3xl mb-1">🎓</div>
+            <div id="dash-mastered" class="text-2xl font-black text-emerald-600">0 / 28</div>
+            <div class="text-xs font-bold text-slate-400">Words Mastered</div>
+          </div>
+          <div class="bg-purple-50 p-4 rounded-2xl text-center border-2 border-purple-100">
+            <div class="text-3xl mb-1">🔥</div>
+            <div id="dash-streak" class="text-2xl font-black text-purple-600">0</div>
+            <div class="text-xs font-bold text-slate-400">Best Streak</div>
+          </div>
+        </div>
+
+        <!-- Mastered Vocabulary Checklist -->
+        <div class="space-y-3">
+          <h3 class="text-lg font-bold text-slate-700 flex justify-between items-center">
+            <span>Vocabulary Checklist:</span>
+            <span class="text-xs text-pink-500 font-bold" id="dash-checklist-percent">0% Completed</span>
+          </h3>
+          <div id="dash-vocab-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto pr-1">
+            <!-- Dynamic checkboxes rendering master state of words -->
+          </div>
+        </div>
+
+        <div class="flex justify-center gap-3">
+          <button onclick="resetAllStats()" class="bg-red-50 hover:bg-red-100 text-red-600 font-bold px-4 py-2.5 rounded-xl text-sm border-2 border-red-200 transition active:scale-95">
+            ⚠️ Reset All Data
+          </button>
+          <button onclick="closeProgressDashboard()" class="bg-pink-500 hover:bg-pink-600 text-white font-extrabold px-6 py-2.5 rounded-xl text-sm shadow-md transition active:scale-95">
+            Close Panel
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="w-full text-center py-4 text-pink-100 text-xs font-bold tracking-wide mt-auto">
+    <span>Developed with ❤️ for children learning Phonics &amp; Amharic</span>
+  </footer>
+
+  <!-- Application Logic Code Section -->
+  <script>
+    // --- DICTIONARY DATA ---
+    const vocabulary = [
+      { english: 'bee', amharic: 'ንብ', phonics: '/biː/', emoji: '🐝' },
+      { english: 'beef', amharic: 'የበሬ ሥጋ', phonics: '/biːf/', emoji: '🥩' },
+      { english: 'beet', amharic: 'ቀይ ስር', phonics: '/biːt/', emoji: '🥗' },
+      { english: 'deep', amharic: 'ጥልቅ', phonics: '/diːp/', emoji: '🌊' },
+      { english: 'eel', amharic: 'ዓሳማ (የዓሣ ዝርያ)', phonics: '/iːl/', emoji: '🐍' },
+      { english: 'eep', amharic: 'ጭው የሚል ድምፅ', phonics: '/iːp/', emoji: '🔊' },
+      { english: 'fee', amharic: 'ክፍያ', phonics: '/fiː/', emoji: '💵' },
+      { english: 'feed', amharic: 'መመገብ', phonics: '/fiːd/', emoji: '🍼' },
+      { english: 'feet', amharic: 'እግሮች', phonics: '/fiːt/', emoji: '👣' },
+      { english: 'heel', amharic: 'ተረከዝ', phonics: '/hiːl/', emoji: '👠' },
+      { english: 'jeep', amharic: 'የመኪና ዓይነት', phonics: '/dʒiːp/', emoji: '🚙' },
+      { english: 'keen', amharic: 'ጉጉ / ስለታም', phonics: '/kiːn/', emoji: '🤩' },
+      { english: 'keep', amharic: 'ማስቀመጥ / መጠበቅ', phonics: '/kiːp/', emoji: '📥' },
+      { english: 'knee', amharic: 'ጉልበት', phonics: '/niː/', emoji: '🦵' },
+      { english: 'lee', amharic: 'ከነፋስ የተከለለ ቦታ', phonics: '/liː/', emoji: '🛡️' },
+      { english: 'meet', amharic: 'መገናኘት', phonics: '/miːt/', emoji: '🤝' },
+      { english: 'need', amharic: 'መፈለግ / ማስፈለግ', phonics: '/niːd/', emoji: '🙏' },
+      { english: 'pee', amharic: 'ሽንት / መሽናት', phonics: '/piː/', emoji: '🚽' },
+      { english: 'peek', amharic: 'በስርቆት ማየት', phonics: '/piːk/', emoji: '🫣' },
+      { english: 'peep', amharic: 'የጫጩት ድምፅ', phonics: '/piːp/', emoji: '🐥' },
+      { english: 'see', amharic: 'ማየት', phonics: '/siː/', emoji: '👀' },
+      { english: 'seed', amharic: 'ዘር', phonics: '/siːd/', emoji: '🌱' },
+      { english: 'seek', amharic: 'መፈለግ', phonics: '/siːk/', emoji: '🔍' },
+      { english: 'sheep', amharic: 'በግ', phonics: '/ʃiːp/', emoji: '🐑' },
+      { english: 'sheet', amharic: 'ወረቀት', phonics: '/ʃiːt/', emoji: '📄' },
+      { english: 'wee', amharic: 'በጣም ትንሽ', phonics: '/wiː/', emoji: '🔍' },
+      { english: 'weed', amharic: 'አረም', phonics: '/wiːd/', emoji: '🌿' },
+      { english: 'weep', amharic: 'ማልቀስ', phonics: '/wiːp/', emoji: '😢' }
+    ];
+
+    // --- GAME STATE ---
+    let state = {
+      stars: 0,
+      masteredWords: {},
+      isMuted: false,
+      currentExplorerIndex: 0,
+      explorerFlipped: false,
+      // Memory Match Engine Variables
+      matcherBoard: [],
+      firstCard: null,
+      secondCard: null,
+      matchWins: 0,
+      matchFails: 0,
+      isMatcherLocked: false,
+      // Spelling Engine Variables
+      spellerCurrentWord: null,
+      spellerCurrentLettersSpelled: [],
+      spellerFloatingLetters: [],
+      // Quiz Game State Variables
+      quizQuestionCount: 0,
+      quizCurrentWord: null,
+      quizStreak: 0,
+      quizBestStreak: 0,
+      quizTimer: null,
+      quizTimeRemaining: 100, // percentage for visual bar
+      // Bubble Pop Party Variables
+      bubbleActive: false,
+      bubbleScore: 0,
+      bubbleLives: 3,
+      bubbleTarget: null,
+      bubbleSpawnInterval: null,
+      bubbleAnimateFrame: null,
+      bubblesList: []
+    };
+
+    // Synthesized sound helpers using Web Audio API
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioCtx;
+    }
+
+    function playSynthTone(freq, duration, type = "sine", gainVal = 0.1) {
+      if (state.isMuted) return;
+      try {
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = type;
+        gainNode.gain.setValueAtTime(gainVal, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (err) {
+        console.warn("Audio Context Synthesis Error: ", err);
+      }
+    }
+
+    // Playful Sound Effects
+    function playSuccessSound() {
+      // Happy major arpeggio
+      setTimeout(() => playSynthTone(523.25, 0.3, "sine", 0.15), 0);   // C5
+      setTimeout(() => playSynthTone(659.25, 0.3, "sine", 0.15), 100); // E5
+      setTimeout(() => playSynthTone(783.99, 0.4, "sine", 0.2), 200);  // G5
+    }
+
+    function playFailureSound() {
+      // Dissonant descending chirp
+      setTimeout(() => playSynthTone(220.00, 0.4, "sawtooth", 0.1), 0); // A3
+      setTimeout(() => playSynthTone(180.00, 0.4, "sawtooth", 0.1), 150);
+    }
+
+    function playPopSound() {
+      playSynthTone(900, 0.08, "triangle", 0.2);
+    }
+
+    function playTickSound() {
+      playSynthTone(600, 0.02, "sine", 0.05);
+    }
+
+    // Setup speech synthesis rate slow down for kids learning english
+    function speakWord(event, alternateWord = null) {
+      if (event) event.stopPropagation();
+      const targetWord = alternateWord || vocabulary[state.currentExplorerIndex].english;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // cancel any ongoing speech
+        const utterance = new SpeechSynthesisUtterance(targetWord);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.75; // slowed down for child learner comprehension
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // --- LIFE CYCLE ON WINDOW LOAD ---
+    window.onload = function () {
+      loadStateFromStorage();
+      updateStarDisplay();
+      populateMiniDictionary();
+      setupExplorerCard();
+      // Keyboard listeners for quick navigation
+      document.addEventListener('keydown', handleGlobalKeypress);
+    }
+
+    function handleGlobalKeypress(e) {
+      // Explorer Quick Keyboard navigation
+      const explScreen = document.getElementById('screen-explorer');
+      if (explScreen && !explScreen.classList.contains('hidden')) {
+        if (e.key === 'ArrowLeft') navigateExplorer(-1);
+        if (e.key === 'ArrowRight') navigateExplorer(1);
+        if (e.key === ' ' || e.key === 'Enter') flipExplorerCard();
+      }
+    }
+
+    // Storage persistence
+    function saveStateToStorage() {
+      localStorage.setItem('ee_phonics_stars', state.stars);
+      localStorage.setItem('ee_phonics_mastered', JSON.stringify(state.masteredWords));
+      localStorage.setItem('ee_phonics_best_streak', state.quizBestStreak);
+    }
+
+    function loadStateFromStorage() {
+      const storedStars = localStorage.getItem('ee_phonics_stars');
+      if (storedStars) state.stars = parseInt(storedStars, 10);
+      
+      const storedMastered = localStorage.getItem('ee_phonics_mastered');
+      if (storedMastered) {
+        try {
+          state.masteredWords = JSON.parse(storedMastered);
+        } catch(e) {
+          state.masteredWords = {};
+        }
+      }
+
+      const storedStreak = localStorage.getItem('ee_phonics_best_streak');
+      if (storedStreak) state.quizBestStreak = parseInt(storedStreak, 10);
+    }
+
+    function resetAllStats() {
+      if (confirm("Are you sure you want to delete all stars, streaks, and mastered words?")) {
+        state.stars = 0;
+        state.masteredWords = {};
+        state.quizBestStreak = 0;
+        saveStateToStorage();
+        updateStarDisplay();
+        openProgressDashboard(); // re-render layout
+        playFailureSound();
+      }
+    }
+
+    function toggleMute() {
+      state.isMuted = !state.isMuted;
+      document.getElementById('audio-toggle-btn').innerHTML = state.isMuted ? '🔇' : '🔊';
+    }
+
+    function updateStarDisplay() {
+      document.getElementById('star-counter').innerText = state.stars;
+    }
+
+    function earnStars(count) {
+      state.stars += count;
+      updateStarDisplay();
+      saveStateToStorage();
+      triggerConfetti();
+    }
+
+    // --- MINI DICTIONARY GENERATION ---
+    function populateMiniDictionary() {
+      const grid = document.getElementById('dict-grid');
+      grid.innerHTML = '';
+      vocabulary.forEach((item, index) => {
+        const wordCard = document.createElement('div');
+        wordCard.className = "bg-white hover:bg-pink-50 border-2 border-pink-100 hover:border-pink-300 p-3 rounded-2xl flex flex-col justify-between items-center text-center shadow-sm cursor-pointer transition transform active:scale-95";
+        wordCard.setAttribute('onclick', `dictionaryClick(${index})`);
+        
+        const isMastered = state.masteredWords[item.english] ? '⭐' : '';
+        wordCard.innerHTML = `
+          <div class="text-xs text-right w-full font-bold select-none text-yellow-500">${isMastered}</div>
+          <div class="text-2xl mb-1">${item.emoji}</div>
+          <div class="font-extrabold text-slate-700 text-sm tracking-wide flex items-center gap-1">${item.english} <span class="text-[10px] text-pink-400">🔊</span></div>
+          <div class="text-xs text-emerald-600 font-sans font-bold leading-tight mt-1">${item.amharic}</div>
+        `;
+        grid.appendChild(wordCard);
+      });
+    }
+
+    function dictionaryClick(index) {
+      // Triggers sound pronunciation and updates explorer index to let kids view it directly in depth
+      const wordObj = vocabulary[index];
+      speakWord(null, wordObj.english);
+      state.currentExplorerIndex = index;
+      setupExplorerCard();
+      startExplorer();
+    }
+
+
+    // --- SCREEN NAVIGATION ---
+    function returnToHub() {
+      // Clear timers
+      if (state.quizTimer) clearInterval(state.quizTimer);
+      if (state.bubbleSpawnInterval) clearInterval(state.bubbleSpawnInterval);
+      if (state.bubbleAnimateFrame) cancelAnimationFrame(state.bubbleAnimateFrame);
+      state.bubbleActive = false;
+      state.bubblesList = [];
+      const playArea = document.getElementById('bubble-play-area');
+      if (playArea) {
+        // Remove all dynamically spawned bubbles
+        const dynamicallySpawned = playArea.querySelectorAll('.game-bubble');
+        dynamicallySpawned.forEach(el => el.remove());
+      }
+      
+      // Toggle views
+      document.getElementById('game-hub').classList.remove('hidden');
+      document.getElementById('screen-explorer').classList.add('hidden');
+      document.getElementById('screen-matcher').classList.add('hidden');
+      document.getElementById('screen-speller').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.add('hidden');
+      document.getElementById('screen-bubble').classList.add('hidden');
+      
+      // Refresh dictionary checkboxes
+      populateMiniDictionary();
+      playPopSound();
+    }
+
+    function startExplorer() {
+      playPopSound();
+      document.getElementById('game-hub').classList.add('hidden');
+      document.getElementById('screen-explorer').classList.remove('hidden');
+      setupExplorerCard();
+    }
+
+    function startMatcher() {
+      playPopSound();
+      document.getElementById('game-hub').classList.add('hidden');
+      document.getElementById('screen-matcher').classList.remove('hidden');
+      setupMatcherGame();
+    }
+
+    function startSpeller() {
+      playPopSound();
+      document.getElementById('game-hub').classList.add('hidden');
+      document.getElementById('screen-speller').classList.remove('hidden');
+      setupSpellerGame();
+    }
+
+    function startQuiz() {
+      playPopSound();
+      document.getElementById('game-hub').classList.add('hidden');
+      document.getElementById('screen-quiz').classList.remove('hidden');
+      state.quizQuestionCount = 0;
+      state.quizStreak = 0;
+      setupQuizQuestion();
+    }
+
+    function startBubbleGame() {
+      playPopSound();
+      document.getElementById('game-hub').classList.add('hidden');
+      document.getElementById('screen-bubble').classList.remove('hidden');
+      
+      // Reset variables and show initial start block dialog overlay
+      state.bubbleActive = false;
+      state.bubbleScore = 0;
+      state.bubbleLives = 3;
+      state.bubblesList = [];
+      
+      document.getElementById('bubble-score-text').innerText = state.bubbleScore;
+      document.getElementById('bubble-hearts-text').innerText = "❤❤❤";
+      document.getElementById('bubble-start-screen').classList.remove('hidden');
+    }
+
+
+    // --- WORD EXPLORER LOGIC ---
+    function setupExplorerCard() {
+      const card = vocabulary[state.currentExplorerIndex];
+      const isMastered = state.masteredWords[card.english];
+
+      // Reset state flipped animation
+      state.explorerFlipped = false;
+      document.getElementById('explorer-card-inner').classList.remove('card-flipped');
+
+      // Bind Front content
+      document.getElementById('exp-current-index').innerText = state.currentExplorerIndex + 1;
+      document.getElementById('exp-emoji').innerText = card.emoji;
+      document.getElementById('exp-word').innerHTML = card.english.replace('ee', '<span class="text-pink-500 underline decoration-wavy">ee</span>') + (isMastered ? ' ⭐' : '');
+      document.getElementById('exp-phonetics').innerText = card.phonics;
+
+      // Bind Back content
+      document.getElementById('exp-current-index-back').innerText = state.currentExplorerIndex + 1;
+      document.getElementById('exp-emoji-back').innerText = card.emoji;
+      document.getElementById('exp-amharic').innerText = card.amharic;
+    }
+
+    function flipExplorerCard() {
+      state.explorerFlipped = !state.explorerFlipped;
+      const inner = document.getElementById('explorer-card-inner');
+      if (state.explorerFlipped) {
+        inner.classList.add('card-flipped');
+        playSynthTone(400, 0.15, "triangle", 0.08);
+      } else {
+        inner.classList.remove('card-flipped');
+        playSynthTone(500, 0.15, "triangle", 0.08);
+      }
+    }
+
+    function navigateExplorer(direction) {
+      playPopSound();
+      let index = state.currentExplorerIndex + direction;
+      if (index >= vocabulary.length) index = 0;
+      if (index < 0) index = vocabulary.length - 1;
+      state.currentExplorerIndex = index;
+      setupExplorerCard();
+    }
+
+    function markExplorerWordMastered() {
+      const card = vocabulary[state.currentExplorerIndex];
+      if (!state.masteredWords[card.english]) {
+        state.masteredWords[card.english] = true;
+        saveStateToStorage();
+        earnStars(5);
+        setupExplorerCard(); // re-render containing stars
+        playSuccessSound();
+      }
+    }
+
+
+    // --- MATCH MASTER LOGIC ---
+    function setupMatcherGame() {
+      state.matchWins = 0;
+      state.matchFails = 0;
+      state.firstCard = null;
+      state.secondCard = null;
+      state.isMatcherLocked = false;
+      document.getElementById('match-score').innerText = "0/6";
+      document.getElementById('match-failures').innerText = "0";
+
+      // Select 6 random vocabulary words
+      const shuffledWords = [...vocabulary].sort(() => 0.5 - Math.random());
+      const selectedSubset = shuffledWords.slice(0, 6);
+
+      // Create dual representations (1: English word with sound trigger, 2: Amharic meaning)
+      let deck = [];
+      selectedSubset.forEach((item, index) => {
+        deck.push({
+          id: `eng-${index}`,
+          text: item.english,
+          type: 'english',
+          matchKey: item.english,
+          emoji: item.emoji,
+          isFlipped: false,
+          isMatched: false
+        });
+        deck.push({
+          id: `amh-${index}`,
+          text: item.amharic,
+          type: 'amharic',
+          matchKey: item.english,
+          emoji: item.emoji,
+          isFlipped: false,
+          isMatched: false
+        });
+      });
+
+      // Shuffle complete card deck
+      deck.sort(() => 0.5 - Math.random());
+      state.matcherBoard = deck;
+
+      renderMatcherBoard();
+    }
+
+    function renderMatcherBoard() {
+      const grid = document.getElementById('matcher-grid');
+      grid.innerHTML = '';
+
+      state.matcherBoard.forEach((card, index) => {
+        const cardContainer = document.createElement('div');
+        cardContainer.className = "perspective h-28 cursor-pointer select-none";
+        
+        let cardHTML = `
+          <div id="match-card-inner-${index}" onclick="handleCardClick(${index})" class="card-inner relative w-full h-full duration-300 rounded-2xl border-4 ${card.isMatched ? 'border-emerald-300 shadow-md' : 'border-sky-300 shadow-lg'}">
+            <!-- Front of memory card (Hidden back cover) -->
+            <div class="card-front absolute w-full h-full bg-gradient-to-tr from-sky-400 to-indigo-500 text-white rounded-xl flex items-center justify-center text-3xl font-extrabold shadow-inner">
+              ❓
+            </div>
+            <!-- Back of memory card (Exposed item content) -->
+            <div class="card-back absolute w-full h-full ${card.type === 'english' ? 'bg-white' : 'bg-amber-50'} rounded-xl flex flex-col items-center justify-center p-2 text-center">
+              <span class="text-2xl">${card.emoji}</span>
+              <span class="text-sm md:text-base font-black ${card.type === 'english' ? 'text-sky-800' : 'text-emerald-700 font-sans leading-tight'}">${card.text}</span>
+              <span class="text-[9px] uppercase font-bold text-gray-400 mt-0.5">${card.type}</span>
+            </div>
+          </div>
+        `;
+        
+        cardContainer.innerHTML = cardHTML;
+        grid.appendChild(cardContainer);
+
+        // Instantly force visual flip status matching model state
+        const innerElement = document.getElementById(`match-card-inner-${index}`);
+        if (card.isFlipped || card.isMatched) {
+          innerElement.classList.add('card-flipped');
+        } else {
+          innerElement.classList.remove('card-flipped');
+        }
+      });
+    }
+
+    function handleCardClick(index) {
+      if (state.isMatcherLocked) return;
+      const card = state.matcherBoard[index];
+      if (card.isFlipped || card.isMatched) return;
+
+      // Play selection flip tone
+      playSynthTone(440, 0.1, "sine", 0.08);
+
+      // Flip card model and view
+      card.isFlipped = true;
+      document.getElementById(`match-card-inner-${index}`).classList.add('card-flipped');
+
+      if (card.type === 'english') {
+        speakWord(null, card.text);
+      }
+
+      if (!state.firstCard) {
+        state.firstCard = { index, ...card };
+      } else {
+        state.secondCard = { index, ...card };
+        checkMatcherSuccess();
+      }
+    }
+
+    function checkMatcherSuccess() {
+      state.isMatcherLocked = true;
+      const c1 = state.firstCard;
+      const c2 = state.secondCard;
+
+      if (c1.matchKey === c2.matchKey && c1.type !== c2.type) {
+        // MATCH DETECTED!
+        setTimeout(() => {
+          state.matcherBoard[c1.index].isMatched = true;
+          state.matcherBoard[c2.index].isMatched = true;
+          
+          state.matchWins += 1;
+          document.getElementById('match-score').innerText = `${state.matchWins}/6`;
+
+          // Mark spelling word as mastered too
+          state.masteredWords[c1.matchKey] = true;
+          saveStateToStorage();
+
+          playSuccessSound();
+          earnStars(3);
+
+          // Reset selections
+          state.firstCard = null;
+          state.secondCard = null;
+          state.isMatcherLocked = false;
+          
+          renderMatcherBoard();
+
+          // Board Completed Check
+          if (state.matchWins === 6) {
+            triggerConfetti();
+            setTimeout(() => {
+              alert("🎉 Spectacular! You matched all memory cards! Keep playing and collecting stars!");
+            }, 600);
+          }
+        }, 600);
+
+      } else {
+        // FAIL / NO MATCH
+        setTimeout(() => {
+          state.matcherBoard[c1.index].isFlipped = false;
+          state.matcherBoard[c2.index].isFlipped = false;
+          
+          state.matchFails += 1;
+          document.getElementById('match-failures').innerText = state.matchFails;
+
+          playFailureSound();
+
+          // Reset selections
+          state.firstCard = null;
+          state.secondCard = null;
+          state.isMatcherLocked = false;
+
+          renderMatcherBoard();
+        }, 1200);
+      }
+    }
+
+
+    // --- POP & SPELL LOGIC ---
+    function setupSpellerGame() {
+      // Choose random word
+      const wordObj = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+      state.spellerCurrentWord = wordObj;
+      state.spellerCurrentLettersSpelled = [];
+      
+      // Render hint structures
+      document.getElementById('speller-hint-emoji').innerText = wordObj.emoji;
+      document.getElementById('speller-hint-amharic').innerText = wordObj.amharic;
+
+      // Make empty slots
+      const slotsContainer = document.getElementById('speller-word-slots');
+      slotsContainer.innerHTML = '';
+      for (let i = 0; i < wordObj.english.length; i++) {
+        const slot = document.createElement('div');
+        slot.className = "w-12 h-12 border-b-4 border-slate-400 font-extrabold text-2xl flex items-center justify-center text-slate-800 select-none bg-white rounded-t-lg shadow-sm";
+        slot.setAttribute('id', `speller-slot-${i}`);
+        slot.innerText = '';
+        slotsContainer.appendChild(slot);
+      }
+
+      // Generate randomized balloon letters plus 2 decoy letters (so there's distraction bubble pop action)
+      const correctLetters = wordObj.english.split('');
+      const alphabet = "abcdefghijklmnopqrstuvwxyz";
+      let pool = [...correctLetters];
+      while (pool.length < correctLetters.length + 2) {
+        let decoy = alphabet[Math.floor(Math.random() * alphabet.length)];
+        if (!pool.includes(decoy)) {
+          pool.push(decoy);
+        }
+      }
+
+      // Shuffle balloons
+      pool.sort(() => 0.5 - Math.random());
+      state.spellerFloatingLetters = pool;
+
+      renderSpellerBubbles();
+      playSpellerAudio();
+    }
+
+    function renderSpellerBubbles() {
+      const container = document.getElementById('speller-bubbles-container');
+      container.innerHTML = '';
+
+      state.spellerFloatingLetters.forEach((letter, index) => {
+        const bubble = document.createElement('button');
+        // Child friendly rich bubble colors
+        const colors = [
+          'from-pink-400 to-rose-500 border-rose-300 shadow-rose-300/40',
+          'from-sky-400 to-blue-500 border-blue-300 shadow-blue-300/40',
+          'from-emerald-400 to-teal-500 border-teal-300 shadow-teal-300/40',
+          'from-purple-400 to-indigo-500 border-indigo-300 shadow-indigo-300/40',
+          'from-amber-400 to-orange-500 border-orange-300 shadow-orange-300/40'
+        ];
+        const randomColor = colors[index % colors.length];
+
+        bubble.className = `w-14 h-14 rounded-full bg-gradient-to-tr ${randomColor} text-white font-extrabold text-2xl flex items-center justify-center shadow-lg border-2 hover:scale-110 active:scale-95 duration-150 transform transition select-none bubble-float`;
+        bubble.innerHTML = letter;
+        bubble.setAttribute('onclick', `popLetterBubble(this, '${letter}', ${index})`);
+        
+        container.appendChild(bubble);
+      });
+    }
+
+    function playSpellerAudio() {
+      if (state.spellerCurrentWord) {
+        speakWord(null, state.spellerCurrentWord.english);
+      }
+    }
+
+    function resetSpellerCurrentWord() {
+      playPopSound();
+      setupSpellerGame();
+    }
+
+    function popLetterBubble(elem, letter, index) {
+      const currentWordStr = state.spellerCurrentWord.english;
+      const targetLetterIndex = state.spellerCurrentLettersSpelled.length;
+      const expectedLetter = currentWordStr[targetLetterIndex];
+
+      if (letter === expectedLetter) {
+        // CORRECT LETTER POPPED!
+        playPopSound();
+        state.spellerCurrentLettersSpelled.push(letter);
+        
+        // Populate slot visual elements
+        const slot = document.getElementById(`speller-slot-${targetLetterIndex}`);
+        if (slot) {
+          slot.innerText = letter.toUpperCase();
+          slot.classList.remove('text-slate-800');
+          slot.classList.add('text-emerald-600', 'border-emerald-500', 'animate-ping');
+          // Instantly revert animation speed properties
+          setTimeout(() => {
+            slot.classList.remove('animate-ping');
+          }, 150);
+        }
+
+        // Hide tapped letter bubble
+        elem.classList.add('scale-0');
+        setTimeout(() => elem.remove(), 150);
+
+        // Word Completely Spelled out Check
+        if (state.spellerCurrentLettersSpelled.length === currentWordStr.length) {
+          setTimeout(() => {
+            playSuccessSound();
+            earnStars(5);
+            // Mark word as mastered
+            state.masteredWords[currentWordStr] = true;
+            saveStateToStorage();
+            
+            // Pop congrats screen dialog briefly or continue next word automatically
+            setTimeout(() => {
+              setupSpellerGame();
+            }, 1000);
+          }, 400);
+        }
+      } else {
+        // INCORRECT BALLOON CHOSEN!
+        playFailureSound();
+        elem.classList.add('animate-bounce');
+        setTimeout(() => elem.classList.remove('animate-bounce'), 500);
+      }
+    }
+
+
+    // --- HERO QUIZ LOGIC ---
+    function setupQuizQuestion() {
+      if (state.quizTimer) clearInterval(state.quizTimer);
+
+      state.quizQuestionCount += 1;
+      if (state.quizQuestionCount > 10) {
+        // End quiz mode wrap up
+        triggerConfetti();
+        alert(`🏆 Fantastic! You completed the Hero Quiz! Current Streak: ${state.quizStreak}. Stars collected are updated successfully!`);
+        returnToHub();
+        return;
+      }
+
+      // Update quiz question status
+      document.getElementById('quiz-progress-text').innerText = `${state.quizQuestionCount}/10`;
+      document.getElementById('quiz-score-feedback').innerText = "Choose the correct translation equivalent!";
+      document.getElementById('quiz-score-feedback').className = "text-purple-700 font-bold text-sm h-6";
+
+      // Select random word
+      const questionWord = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+      state.quizCurrentWord = questionWord;
+
+      document.getElementById('quiz-question-word').innerText = questionWord.english;
+      document.getElementById('quiz-question-emoji').innerText = questionWord.emoji;
+
+      // Synthesize audio
+      playQuizQuestionSound();
+
+      // Create option selections (1 correct, 2 decoys)
+      let options = [questionWord.amharic];
+      while (options.length < 3) {
+        let decoyObj = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+        if (decoyObj.amharic !== questionWord.amharic && !options.includes(decoyObj.amharic)) {
+          options.push(decoyObj.amharic);
+        }
+      }
+
+      // Shuffle choices array
+      options.sort(() => 0.5 - Math.random());
+
+      // Render choice buttons in view container
+      const container = document.getElementById('quiz-options-container');
+      container.innerHTML = '';
+
+      options.forEach(optionText => {
+        const btn = document.createElement('button');
+        btn.className = "bg-white hover:bg-purple-100 border-4 border-purple-300 hover:border-purple-400 p-4 rounded-2xl shadow-md text-base md:text-lg font-bold text-purple-900 transition transform active:scale-95 text-center font-sans leading-tight cursor-pointer";
+        btn.innerText = optionText;
+        btn.setAttribute('onclick', `submitQuizAnswer(this, "${optionText}")`);
+        container.appendChild(btn);
+      });
+
+      // Start Countdown Timer (15 seconds per question)
+      let totalTime = 150; // ticks
+      let currentTime = totalTime;
+      const bar = document.getElementById('quiz-time-bar');
+
+      state.quizTimer = setInterval(() => {
+        currentTime--;
+        const percentage = (currentTime / totalTime) * 100;
+        bar.style.width = `${percentage}%`;
+
+        if (currentTime <= 30) {
+          bar.classList.remove('from-red-400', 'to-purple-600');
+          bar.classList.add('bg-red-500');
+          if (currentTime % 10 === 0) playTickSound();
+        } else {
+          bar.classList.remove('bg-red-500');
+          bar.classList.add('from-red-400', 'to-purple-600');
+        }
+
+        if (currentTime <= 0) {
+          clearInterval(state.quizTimer);
+          // Auto resolve as failed due to timeout
+          resolveQuizOutcome(false, "Time is up! ⏰");
+        }
+      }, 100);
+    }
+
+    function playQuizQuestionSound() {
+      if (state.quizCurrentWord) {
+        speakWord(null, state.quizCurrentWord.english);
+      }
+    }
+
+    function submitQuizAnswer(selectedBtn, answerText) {
+      if (state.quizTimer) clearInterval(state.quizTimer);
+      
+      const correctAmharic = state.quizCurrentWord.amharic;
+      if (answerText === correctAmharic) {
+        selectedBtn.className = "bg-emerald-500 border-4 border-emerald-400 p-4 rounded-2xl shadow-md text-base md:text-lg font-bold text-white text-center leading-tight";
+        resolveQuizOutcome(true, "Splendid! Correct Answer! 🌟");
+      } else {
+        selectedBtn.className = "bg-red-500 border-4 border-red-400 p-4 rounded-2xl shadow-md text-base md:text-lg font-bold text-white text-center leading-tight";
+        resolveQuizOutcome(false, "Oh no! Incorrect answer! 😢");
+      }
+    }
+
+    function resolveQuizOutcome(isCorrect, textFeedback) {
+      const feedbackElem = document.getElementById('quiz-score-feedback');
+      feedbackElem.innerText = textFeedback;
+
+      if (isCorrect) {
+        feedbackElem.className = "text-emerald-600 font-extrabold text-lg h-6 animate-bounce";
+        state.quizStreak += 1;
+        if (state.quizStreak > state.quizBestStreak) {
+          state.quizBestStreak = state.quizStreak;
+        }
+        playSuccessSound();
+        earnStars(5);
+        
+        // Master spelling target automatically
+        state.masteredWords[state.quizCurrentWord.english] = true;
+        saveStateToStorage();
+      } else {
+        feedbackElem.className = "text-red-500 font-extrabold text-lg h-6";
+        state.quizStreak = 0;
+        playFailureSound();
+      }
+
+      document.getElementById('quiz-streak-count').innerText = state.quizStreak;
+      saveStateToStorage();
+
+      // Lock other buttons during visual feedback phase
+      const options = document.getElementById('quiz-options-container').getElementsByTagName('button');
+      for (let btn of options) {
+        btn.disabled = true;
+        // highlight correct option automatically as guidance
+        if (btn.innerText === state.quizCurrentWord.amharic) {
+          btn.className = "bg-emerald-500 border-4 border-emerald-400 p-4 rounded-2xl shadow-md text-base md:text-lg font-bold text-white text-center leading-tight";
+        }
+      }
+
+      // Proceed to next challenge dynamically
+      setTimeout(() => {
+        setupQuizQuestion();
+      }, 2000);
+    }
+
+
+    // --- BUBBLE POP PARTY GAME LOGIC ---
+    function launchBubbleGameEngine() {
+      playPopSound();
+      document.getElementById('bubble-start-screen').classList.add('hidden');
+      
+      state.bubbleActive = true;
+      state.bubbleScore = 0;
+      state.bubbleLives = 3;
+      state.bubblesList = [];
+      
+      document.getElementById('bubble-score-text').innerText = state.bubbleScore;
+      document.getElementById('bubble-hearts-text').innerText = "❤❤❤";
+      
+      // Select first target word
+      chooseNewBubbleTarget();
+      
+      // Start spawning bubbles periodically (Every 2 seconds)
+      if (state.bubbleSpawnInterval) clearInterval(state.bubbleSpawnInterval);
+      state.bubbleSpawnInterval = setInterval(spawnWordBubble, 1800);
+      
+      // Start physics loop
+      if (state.bubbleAnimateFrame) cancelAnimationFrame(state.bubbleAnimateFrame);
+      state.bubbleAnimateFrame = requestAnimationFrame(updateBubblePhysics);
+    }
+
+    function chooseNewBubbleTarget() {
+      const randomIndex = Math.floor(Math.random() * vocabulary.length);
+      state.bubbleTarget = vocabulary[randomIndex];
+      
+      document.getElementById('bubble-target-word').innerText = state.bubbleTarget.english;
+      document.getElementById('bubble-target-phonetics').innerText = state.bubbleTarget.phonics;
+      document.getElementById('bubble-target-emoji').innerText = state.bubbleTarget.emoji;
+      
+      speakBubbleTarget();
+    }
+
+    function speakBubbleTarget() {
+      if (state.bubbleTarget) {
+        speakWord(null, state.bubbleTarget.english);
+      }
+    }
+
+    function spawnWordBubble() {
+      if (!state.bubbleActive) return;
+      
+      const playArea = document.getElementById('bubble-play-area');
+      const containerWidth = playArea.offsetWidth;
+      
+      // Choose content for bubble (25% chance of being correct answer, 75% random wrong answer)
+      let wordItem;
+      const isCorrect = Math.random() < 0.35;
+      
+      if (isCorrect && state.bubbleTarget) {
+        wordItem = state.bubbleTarget;
+      } else {
+        // Pick random from vocabulary
+        wordItem = vocabulary[Math.floor(Math.random() * vocabulary.length)];
+      }
+      
+      // Create HTML Element
+      const bubbleEl = document.createElement('div');
+      // Vary bubble size slightly for visual delight
+      const size = Math.floor(Math.random() * 20) + 75; // 75px - 95px size
+      bubbleEl.className = "game-bubble absolute z-10";
+      bubbleEl.style.width = `${size}px`;
+      bubbleEl.style.height = `${size}px`;
+      
+      // Random starting X position (ensuring bubble stays inside play container boundaries)
+      const maxLeft = containerWidth - size;
+      const leftPos = Math.floor(Math.random() * maxLeft);
+      bubbleEl.style.left = `${leftPos}px`;
+      bubbleEl.style.bottom = `-${size}px`; // starts just below the frame
+      
+      // Render emoji + Amharic word in the floating bubble
+      bubbleEl.innerHTML = `
+        <span class="text-xl md:text-2xl select-none pointer-events-none">${wordItem.emoji}</span>
+        <span class="text-xs md:text-sm font-sans font-black text-slate-800 leading-none mt-1 select-none pointer-events-none">${wordItem.amharic}</span>
+      `;
+      
+      playArea.appendChild(bubbleEl);
+      
+      // Track in memory
+      const bubbleObj = {
+        element: bubbleEl,
+        word: wordItem,
+        yPos: -size,
+        speed: Math.random() * 1.2 + 1.2, // speed of floating
+        size: size,
+        isPopped: false
+      };
+      
+      // Bind click / tap event
+      bubbleEl.onclick = function() {
+        popActiveBubble(bubbleObj);
+      };
+      
+      state.bubblesList.push(bubbleObj);
+    }
+
+    function updateBubblePhysics() {
+      if (!state.bubbleActive) return;
+      
+      const playAreaHeight = document.getElementById('bubble-play-area').offsetHeight;
+      
+      for (let i = state.bubblesList.length - 1; i >= 0; i--) {
+        const bubble = state.bubblesList[i];
+        
+        // Update model Y coordinate relative to bottom
+        bubble.yPos += bubble.speed;
+        bubble.element.style.bottom = `${bubble.yPos}px`;
+        
+        // Check if bubble floated beyond top edge
+        if (bubble.yPos > playAreaHeight) {
+          // If correct answer floated off without being popped, decrement a heart
+          if (bubble.word.english === state.bubbleTarget.english && !bubble.isPopped) {
+            handleLostBubbleHeart();
+          }
+          
+          bubble.element.remove();
+          state.bubblesList.splice(i, 1);
+        }
+      }
+      
+      state.bubbleAnimateFrame = requestAnimationFrame(updateBubblePhysics);
+    }
+
+    function popActiveBubble(bubble) {
+      if (bubble.isPopped || !state.bubbleActive) return;
+      bubble.isPopped = true;
+      
+      // Play synthesis popping effect
+      playPopSound();
+      
+      // Visually animate pop
+      bubble.element.style.transform = "scale(1.4)";
+      bubble.element.style.opacity = "0";
+      
+      setTimeout(() => {
+        bubble.element.remove();
+      }, 150);
+      
+      // Logic Check
+      if (bubble.word.english === state.bubbleTarget.english) {
+        // CORRECT POP!
+        state.bubbleScore += 1;
+        document.getElementById('bubble-score-text').innerText = state.bubbleScore;
+        earnStars(1); // Give a quick star boost!
+        
+        // Flash a quick green visual border indicator
+        const playArea = document.getElementById('bubble-play-area');
+        playArea.classList.add('border-emerald-400');
+        setTimeout(() => playArea.classList.remove('border-emerald-400'), 250);
+        
+        // Trigger a new prompt immediately
+        chooseNewBubbleTarget();
+      } else {
+        // INCORRECT POP!
+        handleLostBubbleHeart();
+        
+        // Flash a quick red visual border indicator
+        const playArea = document.getElementById('bubble-play-area');
+        playArea.classList.add('border-red-400');
+        setTimeout(() => playArea.classList.remove('border-red-400'), 250);
+      }
+    }
+
+    function handleLostBubbleHeart() {
+      state.bubbleLives -= 1;
+      playFailureSound();
+      
+      let heartsStr = "";
+      for (let i = 0; i < state.bubbleLives; i++) {
+        heartsStr += "❤";
+      }
+      document.getElementById('bubble-hearts-text').innerText = heartsStr || "💔";
+      
+      if (state.bubbleLives <= 0) {
+        // GAME OVER
+        state.bubbleActive = false;
+        if (state.bubbleSpawnInterval) clearInterval(state.bubbleSpawnInterval);
+        if (state.bubbleAnimateFrame) cancelAnimationFrame(state.bubbleAnimateFrame);
+        
+        setTimeout(() => {
+          alert(`Game Over! You popped ${state.bubbleScore} bubbles correctly! Let's play again!`);
+          startBubbleGame(); // return to ready screen
+        }, 300);
+      }
+    }
+
+
+    // --- PROGRESS MODAL & STATISTICS DRAWER ---
+    function openProgressDashboard() {
+      playPopSound();
+      document.getElementById('modal-dashboard').classList.remove('hidden');
+
+      // Bind Stats Counters
+      document.getElementById('dash-stars').innerText = state.stars;
+      document.getElementById('dash-streak').innerText = state.quizBestStreak;
+
+      const totalCount = vocabulary.length;
+      const masteredCount = Object.keys(state.masteredWords).length;
+      document.getElementById('dash-mastered').innerText = `${masteredCount} / ${totalCount}`;
+
+      const percentage = totalCount > 0 ? Math.round((masteredCount / totalCount) * 100) : 0;
+      document.getElementById('dash-checklist-percent').innerText = `${percentage}% Completed`;
+
+      // Build checklist
+      const container = document.getElementById('dash-vocab-list');
+      container.innerHTML = '';
+
+      vocabulary.forEach(item => {
+        const itemBox = document.createElement('div');
+        const isMastered = state.masteredWords[item.english];
+        itemBox.className = `flex items-center gap-2 p-2 rounded-xl border ${isMastered ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-gray-50 border-gray-200 text-gray-500'}`;
+        
+        itemBox.innerHTML = `
+          <span class="text-xs">${isMastered ? '✅' : '🔒'}</span>
+          <span class="text-lg select-none">${item.emoji}</span>
+          <div class="flex-1 min-w-0">
+            <p class="font-extrabold text-xs truncate uppercase">${item.english}</p>
+            <p class="text-[10px] truncate leading-tight font-sans font-bold">${item.amharic}</p>
+          </div>
+        `;
+        container.appendChild(itemBox);
+      });
+    }
+
+    function closeProgressDashboard() {
+      playPopSound();
+      document.getElementById('modal-dashboard').classList.add('hidden');
+    }
+
+
+    // --- HIGH-PERFORMANCE CANVAS CONFETTI CELEBRATIONS ---
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animationFrameId = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class ConfettiParticle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * -canvas.height - 20;
+        this.size = Math.random() * 8 + 6;
+        this.speedY = Math.random() * 3 + 4;
+        this.speedX = Math.random() * 3 - 1.5;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = Math.random() * 4 - 2;
+        const h = Math.random() * 360;
+        this.color = `hsla(${h}, 90%, 60%, 0.9)`;
+      }
+
+      update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        this.rotation += this.rotationSpeed;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    function triggerConfetti() {
+      if (animationFrameId) cancelAnimationFrame(animationFrameId);
+      particles = [];
+      for (let i = 0; i < 100; i++) {
+        particles.push(new ConfettiParticle());
+      }
+      animateConfetti();
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p, i) => {
+        p.update();
+        p.draw();
+        if (p.y > canvas.height) {
+          particles.splice(i, 1);
+        }
+      });
+
+      if (particles.length > 0) {
+        animationFrameId = requestAnimationFrame(animateConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+  </script>
+</body>
+</html>
